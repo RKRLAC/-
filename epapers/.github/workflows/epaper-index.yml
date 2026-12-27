@@ -1,0 +1,28 @@
+# Automatically rebuilds epapers/index.json whenever a PDF is added, renamed or removed.
+name: Update e-paper list
+
+on:
+  push:
+    paths:
+      - 'epapers/*.pdf'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build index.json (newest first)
+        run: |
+          cd epapers
+          ls -1 *.pdf 2>/dev/null | sort -r | jq -R . | jq -s . > index.json || echo '[]' > index.json
+          cat index.json
+      - name: Commit changes
+        run: |
+          git config user.name  "campus-connect-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add epapers/index.json
+          git diff --cached --quiet || (git commit -m "Update e-paper list" && git push)
